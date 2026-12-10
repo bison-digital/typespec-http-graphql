@@ -32,9 +32,11 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: pnpm
 
-      # Applies `patches/` (Stryker's vitest runner, stryker-js #6210) and runs the two install
-      # scripts `allowBuilds` names: esbuild and workerd, which the Workers suites need.
+      # Runs the two install scripts `allowBuilds` names: esbuild and workerd, which the Workers
+      # suites need.
       - run: pnpm install --frozen-lockfile
+      # **No known advisory goes unanswered.** It fails on any advisory the lockfile resolves.
+      - run: pnpm audit
       - run: pnpm build
       - run: pnpm test
       # After the tests, always: `tsconfig.json` sets flags the build config does not, so a red

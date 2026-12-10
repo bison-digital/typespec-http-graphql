@@ -16,6 +16,7 @@ suite never performs: it installs the versions its lockfile names.
 | 0.4.0        | `^0.34.0`           | 0.31.1                 | 1.15 or later | 17        |
 | 0.4.1        | `^0.34.0`           | 0.31.1                 | 1.15 or later | 17        |
 | 0.5.0        | `^0.34.0`           | 0.31.1                 | 1.15 or later | 17        |
+| 0.6.0        | `^0.35.0`           | 0.32.0                 | 1.18 or later | 17        |
 
 A new library minor is a new row: `^0.34.0` does not reach 0.35.0. Move this package's range in the
 same round as `typespec-hono`'s, so a consumer installs one copy of the library for both surfaces.
@@ -142,6 +143,27 @@ list of tags, and a create taking `AuthorInput`s:
 | a bookshop declaring `@maxValue(10.5)` and `@minValueExclusive(2.5)` on `float64` page sizes, compiled by both        | `maximum: 10` and `minimum: 3` in the call, and `@listSize(assumedSize: 10)`, where 0.4.1 writes neither bound                                                                      |
 | `typespec-postman` 0.9.0's own fixtures, with both emitters, under 0.4.1 and under 0.5.0                              | every collection the same byte for byte                                                                                                                                             |
 | pnpm, installing 0.5.0 beside `typespec-postman` 0.9.0; beside 0.8.0                                                  | no peer issue; an unmet peer, 0.8.0 naming `^0.4.1`                                                                                                                                 |
+
+### `0.6.0`, its schemas compared with 0.5.0's
+
+Not a registry rehearsal: `typespec-http-zod` 0.35.0 was not yet published, so this tree ran it as
+built from its source. 0.5.0 from npm, with `typespec-http-zod` 0.34.1, was installed into an empty
+directory with `@typespec/compiler`, `http`, `openapi` and `openapi3` 1.17.0 and the 0.87.0
+libraries. Every `.tsp` file under `test/`, and every `@typespec/http-specs` 0.1.0-alpha.46 scenario
+with every operation declared as `test/conformance/corpus.test.ts` declares them, was emitted by
+0.5.0 under 1.17 and by this tree under 1.18, with the `openapi-versions` each fixture sets; 21 of
+the files that write no schema as they stand were emitted again with every operation declared. A spec counts as renaming an
+enum member where any member's `application/json` encoded name, by the compiler's
+`resolveEncodedName`, is not its name. Compared, `schema.graphql` by `schema.graphql`, a service's
+own directory included where a spec has several:
+
+| specs                                                                                                                                           | result                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| renaming no enum member: the files as they stand, those files declared, the corpus scenarios                                                    | 59, 21 and 57 schemas: all 137 the same byte for byte                                                                           |
+| renaming one: `discriminators/discriminators`, `verdicts/edges/graphql` and `verdicts/edges/main` as they stand, `verdicts/edges/rest` declared | the same byte for byte                                                                                                          |
+| `encoded-enums/bookshop`, which renames `Medium.paper` to `print`                                                                               | `printed: CopyPrinted`, the link whose `when` names `print`, where 0.5.0 wrote `declared: CopyDeclared`, the one naming `paper` |
+| `types/types`, which renames members, with every operation declared                                                                             | refused under 1.17, `encoded-name-conflict`; written under 1.18                                                                 |
+| 10 corpus scenarios, 29 files as they stand and `types/refused` declared                                                                        | no schema under either release                                                                                                  |
 
 ## Release sequence
 

@@ -1,7 +1,7 @@
 {
 	"note": "The @typespec/http-specs corpus with every operation declared: per scenario, the operations declared, the root fields served and whether graphql.gen.ts was written (floors), and each warning that dropped or kept a declaration, by code (ceilings). Held by test/support/ratchet.ts.",
 	"floors": {
-		"declared": 803,
+		"declared": 821,
 		"declared:authentication__api-key": 2,
 		"declared:authentication__http__custom": 2,
 		"declared:authentication__noauth__union": 2,
@@ -62,6 +62,7 @@
 		"declared:type__scalar": 16,
 		"declared:type__union": 20,
 		"declared:type__union__discriminated": 8,
+		"declared:type__union__discriminated__extends": 18,
 		"declared:versioning__added": 3,
 		"declared:versioning__madeOptional": 1,
 		"declared:versioning__removed": 4,
@@ -128,13 +129,14 @@
 		"emitted:type__scalar": 1,
 		"emitted:type__union": 1,
 		"emitted:type__union__discriminated": 1,
+		"emitted:type__union__discriminated__extends": 1,
 		"emitted:versioning__added": 1,
 		"emitted:versioning__madeOptional": 1,
 		"emitted:versioning__removed": 1,
 		"emitted:versioning__renamedFrom": 1,
 		"emitted:versioning__returnTypeChangedFrom": 1,
 		"emitted:versioning__typeChangedFrom": 1,
-		"fields": 670,
+		"fields": 686,
 		"fields:authentication__api-key": 2,
 		"fields:authentication__http__custom": 2,
 		"fields:authentication__noauth__union": 2,
@@ -195,13 +197,14 @@
 		"fields:type__scalar": 16,
 		"fields:type__union": 20,
 		"fields:type__union__discriminated": 8,
+		"fields:type__union__discriminated__extends": 16,
 		"fields:versioning__added": 3,
 		"fields:versioning__madeOptional": 1,
 		"fields:versioning__removed": 2,
 		"fields:versioning__renamedFrom": 2,
 		"fields:versioning__returnTypeChangedFrom": 1,
 		"fields:versioning__typeChangedFrom": 1,
-		"scenarios": 66
+		"scenarios": 67
 	},
 	"ceilings": {
 		"dropped:encode__bytes:non-json-request": 5,
@@ -229,6 +232,7 @@
 		"dropped:type__model__inheritance__single-discriminator:non-object-body": 3,
 		"dropped:type__model__visibility:head-operation": 1,
 		"dropped:type__property__additional-properties:non-object-body": 9,
+		"dropped:type__union__discriminated__extends:graphql-name-collision": 2,
 		"kept:payload__head:no-fields-declared": 1,
 		"kept:payload__multipart:no-fields-declared": 1,
 		"kept:payload__pageable:not-a-connection": 11,
@@ -244,6 +248,7 @@
 		"kept:type__property__additional-properties:projected-as-json": 31,
 		"kept:type__property__value-types:projected-as-json": 1,
 		"kept:type__union:projected-as-json": 7,
+		"kept:type__union__discriminated__extends:projected-as-json": 4,
 		"kept:versioning__added:projected-as-json": 2,
 		"kept:versioning__removed:projected-as-json": 1,
 		"kept:versioning__renamedFrom:projected-as-json": 1
@@ -252,6 +257,14 @@
 		{
 			"reason": "A model carrying additional properties is projected as JSON, warned projected-as-json, so the corpus's additional-properties scenarios gain those warnings and their spread inputs become one JSON input with no per-field doc, deprecation or default to check.",
 			"change": "ceilings kept:type__property__additional-properties:projected-as-json: new, measured 33"
+		},
+		{
+			"reason": "type/union/discriminated/extends, added with @typespec/http-specs 0.1.0-alpha.46, declares a model Cat in each of five sibling namespaces. Root fields are projected in name order, so ExplicitDiscriminator's Cat, reached first through operationsGetCat's Pet union, takes the GraphQL name Cat, and the Cats of InjectedDiscriminator, CustomDiscriminator, EnumDiscriminator and Recursive each collide with it. graphql-name-collision drops every declaration that reaches either party: operationsGetCat and operationsGetDog, the two queries answering ExplicitDiscriminator's Pet. The other four Pet unions project as JSON (see projected-as-json), so no other field reaches the name Cat, and the nine mutations take Pet as a JSON input: 16 of the 18 declarations are served.",
+			"change": "ceilings dropped:type__union__discriminated__extends:graphql-name-collision: new, measured 2"
+		},
+		{
+			"reason": "type/union/discriminated/extends, added with @typespec/http-specs 0.1.0-alpha.46: the Pet unions of InjectedDiscriminator, CustomDiscriminator, EnumDiscriminator and Recursive each have a variant Cat whose GraphQL name ExplicitDiscriminator's Cat already holds (see graphql-name-collision), so that variant projects to no object type and each union is projected as JSON, warned once per union, first reached by operationsGetCat2, operationsGetCat3, operationsGetCat4 and recursiveGet. Their seven queries are kept, answering JSON that the operation's Zod schema still validates. Compiled alone, one such namespace projects its Pet as the union Cat | Dog.",
+			"change": "ceilings kept:type__union__discriminated__extends:projected-as-json: new, measured 4"
 		}
 	]
 }

@@ -17,6 +17,8 @@ minimumReleaseAgeExclude:
   - "typespec-hono@0.30.0"
   - "typespec-http-zod@0.34.0"
   - "typespec-hono@0.31.0"
+  - "typespec-http-zod@0.35.0"
+  - "typespec-hono@0.32.0"
 
 # `wrangler` bundles with esbuild and serves with workerd, and both need their install scripts to
 # run. Named one at a time rather than allowed as a class: pnpm blocks build scripts by default, and
@@ -30,5 +32,26 @@ allowBuilds:
   esbuild: true
   workerd: true
 
-patchedDependencies:
-  "@stryker-mutator/vitest-runner@10.0.0": patches/@stryker-mutator__vitest-runner@10.0.0.patch
+# **qs at a fixed patch.** Stryker, the mutation-testing tool, reports to its dashboard through
+# typed-rest-client, and `@stryker-mutator/core` 10.1.1, its latest, asks for typed-rest-client
+# ~2.3.0. That resolves to 2.3.1, which pins qs to exactly 6.15.1, which four advisories cover; 6.16.1
+# fixes them all. typed-rest-client 3.1.3 already asks for qs ^6.16.1, so drop this once a Stryker
+# release's range takes typed-rest-client 3.1.3 or later.
+#
+# **formdata-node at its current major.** wrangler takes the `cloudflare` API client, whose 5.x asks
+# for formdata-node ^4.3.2, and 4.4.1 depends on node-domexception, which is deprecated ("use your
+# platform's native DOMException"); `test/no-deprecated.test.ts` refuses it. 6.0.3 has no
+# dependency and exports the same `FormData`, `File` and `Blob` the client reads, and wrangler
+# selects the client's web shims, which use the platform's own. The socket and start-up suites run
+# wrangler over it. `cloudflare` 7 has no dependencies at all; drop this once wrangler takes it.
+overrides:
+  "qs@6.15.1": "6.16.1"
+  "formdata-node@4.4.1": "6.0.3"
+
+# minimatch's advisories are fixed only in minimatch 11. minimatch 10 comes in only through Stryker,
+# the mutation-testing tool, which asks for ~10.2.4 in 10.1.1, its latest, and matches only this
+# repository's own globs with it. Drop these once a Stryker release takes minimatch 11.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-g3hv-75wg-m249
+    - GHSA-c859-jr93-m5j4

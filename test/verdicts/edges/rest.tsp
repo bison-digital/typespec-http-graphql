@@ -6,7 +6,8 @@ using Http;
  * Constructs once mis-projected, each in the position where it went wrong: an `@encode`d
  * parameter, an `unknown` property, a required `T | null` input field, a property whose wire key
  * `Object.prototype` also owns, a deprecated argument, an argument default, a page whose items may
- * be null, and a `@discriminator` base declaring its discriminator under another wire key.
+ * be null, a `@discriminator` base declaring its discriminator under another wire key, and enum
+ * members renamed with `@encodedName`, one of them a discriminator's.
  * The verdict oracle probes every one through GraphQL and the library's own Zod.
  */
 @service(#{ title: "Edges" })
@@ -15,6 +16,13 @@ namespace Edges;
 enum Shade {
   light: "light-shade",
   dark: "dark-shade",
+}
+
+/** openapi3 publishes each member as its `application/json` encoded name, else its value. */
+enum Stock {
+  inStock,
+  @encodedName("application/json", "backorder") delayed: "delayed",
+  @encodedName("application/json", "discontinued") RETIRED: 2,
 }
 
 model Entry {
@@ -28,6 +36,7 @@ model Entry {
 
   valueOf?: string;
   shade: Shade;
+  stock: Stock;
   tags: string[];
 
   @encode("seconds", float64)
@@ -67,6 +76,23 @@ model Bird extends Animal {
   wings: int32;
 }
 
+/** A discriminator whose subtype's member is sent as its encoded name, `reef`. */
+enum Habitat {
+  @encodedName("application/json", "reef") coral: "coral",
+  open,
+}
+
+@discriminator("habitat")
+model Fish {
+  habitat: Habitat;
+  fins: int32;
+}
+
+model Clownfish extends Fish {
+  habitat: Habitat.coral;
+  stripes: int32;
+}
+
 @error
 model Missing {
   @statusCode _: 404;
@@ -98,4 +124,6 @@ namespace Entries {
   @post op create(...EntryCreate): Entry;
 
   @get @route("/animal") op animal(): Animal;
+
+  @get @route("/fish") op fish(): Fish;
 }

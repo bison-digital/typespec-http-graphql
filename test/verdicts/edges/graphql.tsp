@@ -9,3 +9,4 @@ using Edges;
 @@queryField(Entries.list, "entries");
 @@mutationField(Entries.create, "createEntry");
 @@queryField(Entries.animal, "animal");
+@@queryField(Entries.fish, "fish");

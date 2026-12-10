@@ -30,6 +30,7 @@ import {
 	isTemplateInstance,
 	isType,
 	isUnknownType,
+	resolveEncodedEnumMemberValue,
 	resolveEncodedName,
 } from "@typespec/compiler";
 import {
@@ -697,7 +698,7 @@ export class TypeProjector {
 		if (def?.kind === "enum") {
 			const wire =
 				value.valueKind === "EnumValue"
-					? (value.value.value ?? value.value.name)
+					? resolveEncodedEnumMemberValue(this.#program, value.value, "application/json")
 					: value.valueKind === "StringValue"
 						? value.value
 						: undefined;
@@ -1113,6 +1114,13 @@ export class TypeProjector {
 		return this.#runtimeScalar("JSON");
 	}
 
+	/**
+	 * **A declared enum: a value per member, CONSTANT_CASE of the member's name, holding the member's
+	 * wire value**, as `@typespec/openapi3` publishes it and the library validates it: its
+	 * `application/json` `@encodedName`, else its value, else its name (the compiler's
+	 * `resolveEncodedEnumMemberValue`). `RETIRED: 2` renamed `"discontinued"` is `RETIRED`, sent and
+	 * read as `"discontinued"`.
+	 */
 	#enum(type: Enum): TypeRef {
 		const name = declaredNameOf(this.#program, type);
 		const reserved = this.#reservedName(type, undefined, name);
@@ -1126,7 +1134,7 @@ export class TypeProjector {
 					description: getDoc(this.#program, type),
 					values: [...type.members.values()].map((member) => ({
 						name: enumValueNameOf(member.name),
-						wire: member.value ?? member.name,
+						wire: resolveEncodedEnumMemberValue(this.#program, member, "application/json"),
 						description: getDoc(this.#program, member),
 						deprecationReason: getDeprecationDetails(this.#program, member)?.message,
 					})),
@@ -1336,6 +1344,9 @@ export class TypeProjector {
 	 * - **Resolved by the wire key the discriminator names**, `propertyName`, as openapi3 publishes
 	 *   `discriminator.propertyName` and the library dispatches (`z.discriminatedUnion`), whatever
 	 *   `@encodedName` the base's own declaration of that property carries.
+	 * - **Keyed by the value the wire carries**: an enum member a subtype takes is matched by its
+	 *   `application/json` `@encodedName`, as openapi3 publishes `discriminator.mapping`, which is
+	 *   what the program-aware `getDiscriminatedUnionFromInheritance` keys its variants by.
 	 * - **A subtype only where its own validator accepts the value**, imported by the name the
 	 *   library publishes for it (`typeSchemaNames`): the library's dispatch to a subtype matched
 	 *   exactly then (OAS 3.1.1 § 4.8.25), and otherwise the value is the base.
@@ -1359,7 +1370,7 @@ export class TypeProjector {
 			);
 		}
 		const owner = `model ${getTypeName(model)}`;
-		const [hierarchy] = getDiscriminatedUnionFromInheritance(model, discriminator);
+		const [hierarchy] = getDiscriminatedUnionFromInheritance(this.#program, model, discriminator);
 		const property = discriminator.propertyName;
 		const mapping: Record<string, BaseMember> = {};
 		const members = [name];

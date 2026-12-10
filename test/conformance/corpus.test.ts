@@ -191,11 +191,13 @@ describe("the corpus is large enough to be evidence", () => {
 	});
 
 	it("raises errors only where the library refuses the scenario, under the codes named", () => {
-		for (const [name, code] of Object.entries(LIBRARY_REFUSES)) {
-			expect(
-				scenarioNamed(name).diagnostics.map((d) => d.code),
-				name,
-			).toContain(code);
+		for (const [name, codes] of Object.entries(LIBRARY_REFUSES)) {
+			for (const code of codes) {
+				expect(
+					scenarioNamed(name).diagnostics.map((d) => d.code),
+					name,
+				).toContain(code);
+			}
 		}
 		const failing = scenarios
 			.filter((scenario) => scenario.diagnostics.some((d) => d.severity === "error"))

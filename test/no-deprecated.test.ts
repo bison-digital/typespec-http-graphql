@@ -124,7 +124,7 @@ describe("no deprecated package", () => {
 
 	it("reads the whole tree from the lockfile", () => {
 		expect(packages.size).toBeGreaterThan(300);
-		expect(packages.has("graphql@17.0.2")).toBe(true);
+		expect(packages.has("graphql@17.1.0")).toBe(true);
 		expect(
 			packages.has("zod@4.6.2") || [...packages.keys()].some((key) => key.startsWith("zod@")),
 		).toBe(true);

@@ -96,12 +96,33 @@ model Bird extends Animal {
   wings: int32;
 }
 
+/**
+ * A fixed discriminator whose member is sent under a name of its own: openapi3 publishes the member
+ * `gecko`, as its `application/json` encoded name, never its declared value `gekkota`.
+ */
+enum LizardKind {
+  @encodedName("application/json", "gecko") Gekkota: "gekkota",
+  iguana,
+}
+
+@discriminator("kind")
+model Lizard {
+  kind: LizardKind;
+  length: int32;
+}
+
+model Gecko extends Lizard {
+  kind: LizardKind.Gekkota;
+  sticky: boolean;
+}
+
 @route("/dog") @get op dog(@query which: string): Dog;
 @route("/snake") @get op snake(@query which: string): Snake;
 @route("/pet") @get op pet(@query which: string): Pet;
 @route("/fish") @get op fish(@query which: string): Fish;
 @route("/shark") @get op shark(@query which: string): Shark;
 @route("/animal") @get op animal(@query which: string): Animal;
+@route("/lizard") @get op lizard(@query which: string): Lizard;
 
 @@queryField(dog, "dog");
 @@queryField(snake, "snake");
@@ -109,3 +130,4 @@ model Bird extends Animal {
 @@queryField(fish, "fish");
 @@queryField(shark, "shark");
 @@queryField(animal, "animal");
+@@queryField(lizard, "lizard");

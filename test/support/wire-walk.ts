@@ -1,5 +1,6 @@
 import {
 	type Enum,
+	type EnumMember,
 	getDiscriminatedUnion,
 	getDiscriminatedUnionFromInheritance,
 	getDiscriminator,
@@ -11,6 +12,7 @@ import {
 	type Model,
 	type ModelProperty,
 	type Program,
+	resolveEncodedEnumMemberValue,
 	resolveEncodedName,
 	type Type,
 	type Union,
@@ -241,7 +243,11 @@ export class WireWalk {
 					 */
 					const name = applyBaseNamePipeline(effective.name);
 					if (RESERVED.has(name) || RESERVED.has(`${name}Interface`)) return true;
-					const [hierarchy] = getDiscriminatedUnionFromInheritance(effective, discriminator);
+					const [hierarchy] = getDiscriminatedUnionFromInheritance(
+						this.#program,
+						effective,
+						discriminator,
+					);
 					return [...hierarchy.variants.values()].some((derived) => this.isJson(derived));
 				}
 				if (this.payloadOf(effective, position.visibility).length === 0) return true;
@@ -268,11 +274,19 @@ export class WireWalk {
 		);
 	}
 
+	/**
+	 * A member's wire value as `@typespec/openapi3` publishes it: its `application/json`
+	 * `@encodedName`, else its value, else its name, by the compiler's own resolution.
+	 */
+	#wireOfMember(member: EnumMember): string | number {
+		return resolveEncodedEnumMemberValue(this.#program, member, "application/json");
+	}
+
 	/** The enum value name a wire value takes, by its member's name (or the literal's own value). */
 	#enumName(type: Enum | Union, value: unknown): string {
 		if (type.kind === "Enum") {
 			for (const member of type.members.values()) {
-				if ((member.value ?? member.name) === value) return applyEnumMemberPipeline(member.name);
+				if (this.#wireOfMember(member) === value) return applyEnumMemberPipeline(member.name);
 			}
 			throw new Untranslatable(`${String(value)} is no member of enum ${type.name}`);
 		}
@@ -290,7 +304,7 @@ export class WireWalk {
 	#wireOfEnum(type: Enum | Union, name: unknown): unknown {
 		if (type.kind === "Enum") {
 			for (const member of type.members.values()) {
-				if (applyEnumMemberPipeline(member.name) === name) return member.value ?? member.name;
+				if (applyEnumMemberPipeline(member.name) === name) return this.#wireOfMember(member);
 			}
 			throw new Untranslatable(`${String(name)} names no member of enum ${type.name}`);
 		}
@@ -440,7 +454,7 @@ export class WireWalk {
 		}
 		const discriminator = getDiscriminator(this.#program, base);
 		if (discriminator === undefined) throw new Untranslatable(`${base.name} discriminates nothing`);
-		const [hierarchy] = getDiscriminatedUnionFromInheritance(base, discriminator);
+		const [hierarchy] = getDiscriminatedUnionFromInheritance(this.#program, base, discriminator);
 		const tag = value[published.discriminator.propertyName];
 		const derived = typeof tag === "string" ? hierarchy.variants.get(tag) : undefined;
 		if (typeof tag === "string" && derived !== undefined) {

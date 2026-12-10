@@ -27,8 +27,8 @@ pnpm add -D typespec-http-graphql @typespec/compiler @typespec/http @typespec/op
 pnpm add graphql zod
 ```
 
-Install the three `@typespec` packages at one version, 1.15 or later. `graphql` 17 and `zod` (4.5 or
-later) are peers: the emitted code imports them, so your application owns them. graphql 16 is not
+Install the three `@typespec` packages at one version, 1.18 or later. `graphql` 17 and `zod` (4.6.6
+or later) are peers: the emitted code imports them, so your application owns them. graphql 16 is not
 supported: it offers only the scalar API graphql 17 deprecates, and nothing deprecated ships here.
 The server below is written for GraphQL Yoga 6: its `requestId` option is new in 6. Serve the
 schema on `@graphql-tools/utils` 12.1.0 or later, which `@graphql-tools/executor` 2.0.5 requires:
@@ -506,7 +506,8 @@ of a create mutation's answer with it.
   composes it, `Page<Widget>` as `PageOfWidget`.
 - Types are PascalCase with the namespace stripped; fields and arguments are camelCase of the
   property's JSON wire name, so a field reads the same in REST and GraphQL; enum values are
-  CONSTANT_CASE. Root field and link names are used as `graphql.tsp` writes them.
+  CONSTANT_CASE. An enum value stands for the value the wire carries, which is the member's
+  `@encodedName("application/json", ...)` where it has one. Root field and link names are used as `graphql.tsp` writes them.
 - **An input type is its model's name with `Input`**, `AuthorInput` for `Author`, and a model
   already named so keeps its name, as `@typespec/graphql` names it: `AuthorInput` is `AuthorInput`,
   not `AuthorInputInput`. Where that model is also an output type, the output owns the name and the

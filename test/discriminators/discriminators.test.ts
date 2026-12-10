@@ -19,8 +19,9 @@ import { executeThroughYoga, type GraphQLResult } from "../support/yoga.js";
  * validation outcome. A nested base is decided again by its own mapping.
  *
  * The first two tables are an extensible `Dog` whose `Golden` adds a property, and a fixed `Snake`.
- * A `Puppy` only narrows a property its base declares, `Shark` is a base under `Fish`, and `Animal`
- * declares its discriminator under another wire key.
+ * A `Puppy` only narrows a property its base declares, `Shark` is a base under `Fish`, `Animal`
+ * declares its discriminator under another wire key, and `Lizard`'s discriminator is an enum whose
+ * member `Gecko` takes is sent as its `@encodedName`.
  *
  * **A value naming a subtype it is not a valid instance of is the base**, on both surfaces: the
  * resolver asks the subtype's own validator, imported by the name the library publishes for it
@@ -31,7 +32,7 @@ import { executeThroughYoga, type GraphQLResult } from "../support/yoga.js";
 const here = fileURLToPath(new URL(".", import.meta.url));
 
 interface Row {
-	readonly field: "dog" | "snake" | "pet" | "fish" | "shark" | "animal";
+	readonly field: "dog" | "snake" | "pet" | "fish" | "shark" | "animal" | "lizard";
 	readonly name: string;
 	readonly value: Readonly<Record<string, unknown>>;
 	/** What GraphQL answers for an accepted value: written by hand, its `__typename` by the document. */
@@ -142,6 +143,29 @@ const ROWS: readonly Row[] = [
 		answer: { __typename: "Animal", type: "bird", legs: 4, kind: "cat" },
 	},
 	{ field: "animal", name: "no type", value: { legs: 2, kind: "bird", wings: 2 } },
+	{
+		field: "lizard",
+		name: "a valid Gecko, dispatched by its member's encoded name",
+		value: { kind: "gecko", length: 8, sticky: true },
+		answer: { __typename: "Gecko", kind: "GEKKOTA", length: 8, sticky: true },
+	},
+	{
+		field: "lizard",
+		name: "a Gecko's kind with nothing sticky",
+		value: { kind: "gecko", length: 8 },
+		answer: { __typename: "Lizard", kind: "GEKKOTA", length: 8 },
+	},
+	{
+		field: "lizard",
+		name: "a kind no subtype names",
+		value: { kind: "iguana", length: 30 },
+		answer: { __typename: "Lizard", kind: "IGUANA", length: 30 },
+	},
+	{
+		field: "lizard",
+		name: "the member's declared value, which the wire never carries",
+		value: { kind: "gekkota", length: 8, sticky: true },
+	},
 ];
 
 /** Each field's selection: the base's interface, then what each member adds. */
@@ -152,6 +176,7 @@ const SELECTIONS: Readonly<Record<Row["field"], string>> = {
 	fish: "__typename ... on FishInterface { kind age } ... on Salmon { river } ... on SharkInterface { sharktype } ... on SawShark { teeth }",
 	shark: "__typename ... on SharkInterface { kind age sharktype } ... on SawShark { teeth }",
 	animal: "__typename ... on AnimalInterface { type legs kind } ... on Bird { wings }",
+	lizard: "__typename ... on LizardInterface { kind length } ... on Gecko { sticky }",
 };
 
 const RESPONSE_OF: Readonly<Record<Row["field"], string>> = {
@@ -161,6 +186,7 @@ const RESPONSE_OF: Readonly<Record<Row["field"], string>> = {
 	fish: "/fish",
 	shark: "/shark",
 	animal: "/animal",
+	lizard: "/lizard",
 };
 
 interface Schema {
@@ -235,6 +261,7 @@ const handlers = {
 	fish: handlerFor(),
 	shark: handlerFor(),
 	animal: handlerFor(),
+	lizard: handlerFor(),
 };
 
 const rest = new Hono();

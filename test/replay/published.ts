@@ -5,6 +5,7 @@ import { getAllHttpServices, getServers, type HttpOperation } from "@typespec/ht
 import { resolveOperationId } from "@typespec/openapi";
 import { getVersion } from "@typespec/versioning";
 import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
+import { projectOptionsOf } from "../support/compile-fixture.js";
 
 /**
  * **What a corpus scenario's spec publishes, read from the spec and from the document
@@ -257,6 +258,7 @@ export async function publishDocument(main: string, dir: string): Promise<void> 
 	rmSync(dir, { recursive: true, force: true });
 	try {
 		await compile(NodeHost, main, {
+			...(await projectOptionsOf(main)),
 			outputDir: dir,
 			emit: ["@typespec/openapi3"],
 			options: {

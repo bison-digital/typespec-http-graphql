@@ -457,6 +457,29 @@ model EnumClash {
   status: status_ = status_.Other;
 }
 
+/**
+ * Enum members renamed on the wire: openapi3 publishes each as its `application/json` encoded name,
+ * else its value, else its name. A name declared for another media type is not read.
+ */
+enum Stock {
+  inStock,
+  @encodedName("application/json", "backorder") delayed: "delayed",
+  @encodedName("application/json", "discontinued") RETIRED: 2,
+  @encodedName("application/xml", "shelved") shelved: "shelved",
+}
+
+/** Every integer member renamed: a string enum on the wire. */
+enum Binding {
+  @encodedName("application/json", "hardcover") HARDCOVER: 1,
+  @encodedName("application/json", "paperback") PAPERBACK: 2,
+}
+
+model Stocked {
+  stock: Stock;
+  binding: Binding;
+  restock?: Stock = Stock.RETIRED;
+}
+
 model Defaults {
   text: string = "hi";
   flag: boolean = true;

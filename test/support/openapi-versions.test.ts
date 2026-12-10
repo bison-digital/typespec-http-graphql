@@ -3,7 +3,12 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compile, NodeHost } from "@typespec/compiler";
 import { describe, expect, it } from "vitest";
-import { compileFixture, refuseErrors, servicesOfProgram } from "./compile-fixture.js";
+import {
+	compileFixture,
+	projectOptionsOf,
+	refuseErrors,
+	servicesOfProgram,
+} from "./compile-fixture.js";
 import { corpusScenarios } from "./corpus.js";
 import { PUBLISHED_AT_31 } from "./openapi-versions.js";
 
@@ -38,7 +43,10 @@ describe("each fixture published at OpenAPI 3.1", () => {
 		async (key) => {
 			const scenario = corpusScenarios().find(({ name }) => `corpus:${name}` === key);
 			if (scenario === undefined) throw new Error(`the corpus declares no ${key}`);
-			const program = await compile(NodeHost, scenario.main, { noEmit: true });
+			const program = await compile(NodeHost, scenario.main, {
+				...(await projectOptionsOf(scenario.main)),
+				noEmit: true,
+			});
 			const outDir = join(here, ".out", "at-30", key.replace(":", "__"));
 			await servicesOfProgram(program, outDir);
 			rmSync(outDir, { recursive: true, force: true });

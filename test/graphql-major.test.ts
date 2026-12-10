@@ -71,7 +71,7 @@ describe("graphql-js 17", () => {
 		}
 		// The walk reached the transitive tree, not only the manifest's own entries.
 		expect(visited).toBeGreaterThan(100);
-		expect([...found]).toEqual(["17.0.2"]);
+		expect([...found]).toEqual(["17.1.0"]);
 	});
 
 	it("is the major this run loaded", () => {

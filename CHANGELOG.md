@@ -3,6 +3,45 @@
 Every notable change to this package. The format follows Keep a Changelog, and the version follows
 semantic versioning.
 
+## [0.6.0] - 2026-12-10
+
+Breaking: TypeSpec 1.18 is required, and `zod` 4.6.6 or later. From 1.18, `@typespec/openapi3`
+publishes an enum member as its `application/json` `@encodedName`, and the emitted schema follows
+that document, so it cannot agree with a 1.17 one.
+
+Upgrading: move `@typespec/compiler`, `@typespec/http`, `@typespec/openapi` and `@typespec/openapi3`
+to 1.18, any `@typespec/*` 0.x library you use to 0.88, and `zod` to 4.6.6 or later, then
+regenerate. A spec with no enum member renamed by `@encodedName("application/json", ...)` serves the
+same GraphQL types and fields: each of the 137 such schemas this package's fixtures and the
+`@typespec/http-specs` scenarios emit, written by 0.5.0 under TypeSpec 1.17 and by 0.6.0 under 1.18,
+is the same byte for byte.
+
+### Changed, breaking
+
+- **Requires `typespec-http-zod` `^0.35.0`**, its TypeSpec 1.18 release, and pairs with
+  `typespec-hono` 0.32.0.
+- **TypeSpec 1.18 or later.** The `@typespec/compiler`, `@typespec/http` and `@typespec/openapi`
+  peers are `^1.18.0`.
+- **`zod` 4.6.6 or later.** Earlier versions can exhaust memory validating an oversized value
+  against a constrained collection,
+  [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), and the emitted code
+  validates every request and response with the Zod schemas the spec's constraints are written into.
+- **An enum member renamed with `@encodedName("application/json", ...)` stands for that name.** Its
+  GraphQL value keeps the member's name, `DELAYED` for `delayed`, and is now read from and sent as
+  the encoded name, as openapi3 1.18 publishes the member and the library validates it:
+  - a handler answering `"backorder"` is answered `DELAYED`, where the field was an error;
+  - an argument or input field given `DELAYED` hands the handler `"backorder"`, where it handed it
+    `"delayed"`, which the library's validator now refuses;
+  - a default naming the member is stated in the schema, `stock: Stock = RETIRED`, where it was left
+    out;
+  - an enum whose every integer member is renamed to a string holds those strings.
+- **A `@discriminator` base whose discriminator is such an enum dispatches by the encoded name.**
+  A value whose discriminator is the subtype's member's encoded name is that subtype where its
+  validator accepts it, as the document's `discriminator.mapping` says; it was answered as the base.
+- **A link's `when` names the value the wire carries.** For an enum member renamed for JSON, that is
+  the encoded name, which now chooses the link; a `when` naming the member's declared value is
+  dropped with `link-when-mismatch`, since the parent never holds it.
+
 ## [0.5.0] - 2026-11-02
 
 A minor: a connection pages differently on `first: 0` and beneath a minimum page size, and refuses
@@ -118,7 +157,7 @@ writes.
   name with another response shape.** A book's `status` enum beside a problem's `status: Int!`, or a
   nullable `title` beside a problem's `title: String!`, were selected under one response name in two
   fragments, which GraphQL refuses (spec §5.3.2): `Fields "status" conflict because they return
-conflicting types "BookStatus!" and "Int!"`. Such a field is now aliased.
+  conflicting types "BookStatus!" and "Int!"`. Such a field is now aliased.
   - The first field under a name keeps it, and a later one is compared with that first one, never
     with the last one written, as Apollo Federation's query planner decides. Two objects answering
     under one name have their selections compared below them.

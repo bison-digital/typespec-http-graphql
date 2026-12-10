@@ -1,5 +1,6 @@
 import {
 	type DiagnosticTarget,
+	type EnumMember,
 	getDiscriminator,
 	getMinItems,
 	isArrayModelType,
@@ -10,6 +11,7 @@ import {
 	type NoTarget,
 	type Operation,
 	type Program,
+	resolveEncodedEnumMemberValue,
 	resolveEncodedName,
 	type Type,
 	walkPropertiesInherited,
@@ -524,11 +526,19 @@ function quotedList(names: readonly string[]): string {
 /**
  * **The string values a property's wire value can be**: `"any"` for a string, or one of the scalars
  * that extend it, and the literals otherwise, from a literal, a union of literals or an enum, `null`
- * set aside. `undefined` for a property that can hold anything else, which no `when` can name.
+ * set aside. `undefined` for a property that can hold anything else, which no `when` can name. An
+ * enum member's value is the one the wire carries, its `application/json` `@encodedName` first
+ * (`resolveEncodedEnumMemberValue`), so an integer member renamed to a string is a string.
  */
-function stringValuesOf(type: Type): "any" | ReadonlySet<string> | undefined {
+function stringValuesOf(program: Program, type: Type): "any" | ReadonlySet<string> | undefined {
 	const values = new Set<string>();
 	let any = false;
+	const addMember = (member: EnumMember): boolean => {
+		const value = resolveEncodedEnumMemberValue(program, member, "application/json");
+		if (typeof value === "number") return false;
+		values.add(value);
+		return true;
+	};
 	for (const variant of nonNullVariantsOf(type)) {
 		if (variant.kind === "Scalar") {
 			let scalar: typeof variant | undefined = variant;
@@ -542,19 +552,17 @@ function stringValuesOf(type: Type): "any" | ReadonlySet<string> | undefined {
 			continue;
 		}
 		if (variant.kind === "EnumMember") {
-			if (typeof variant.value === "number") return undefined;
-			values.add(variant.value ?? variant.name);
+			if (!addMember(variant)) return undefined;
 			continue;
 		}
 		if (variant.kind === "Enum") {
 			for (const member of variant.members.values()) {
-				if (typeof member.value === "number") return undefined;
-				values.add(member.value ?? member.name);
+				if (!addMember(member)) return undefined;
 			}
 			continue;
 		}
 		if (variant.kind === "Union") {
-			const nested = stringValuesOf(variant);
+			const nested = stringValuesOf(program, variant);
 			if (nested === undefined) return undefined;
 			if (nested === "any") any = true;
 			else for (const value of nested) values.add(value);
@@ -598,7 +606,7 @@ function checkWhen(
 			failure: { code: "link-property-unreadable", format: { link, property: name, model } },
 		};
 	}
-	const held = stringValuesOf(property.type);
+	const held = stringValuesOf(program, property.type);
 	if (held === undefined) return mismatch(`'${name}' is no string property`);
 	const given = when[name];
 	const values = typeof given === "string" ? [given] : [...(given ?? [])];

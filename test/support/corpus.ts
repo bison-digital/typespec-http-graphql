@@ -15,19 +15,28 @@ import { fileURLToPath } from "node:url";
 export const packageRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 /**
- * Scenarios the LIBRARY refuses, with the diagnostic it refuses them under. Named rather than
+ * Scenarios the LIBRARY refuses, with every diagnostic it refuses them under. Named rather than
  * counted: a scenario that starts failing for another reason must not be absorbed. Neither is this
  * emitter's doing.
  */
-export const LIBRARY_REFUSES: Readonly<Record<string, string>> = {
-	"response__status-code-range": "typespec-http-zod/unsupported-status-code-range",
-	type__union__discriminated: "typespec-http-zod/undeclared-discriminator",
+export const LIBRARY_REFUSES: Readonly<Record<string, readonly string[]>> = {
+	"response__status-code-range": ["typespec-http-zod/unsupported-status-code-range"],
+	type__union__discriminated: ["typespec-http-zod/undeclared-discriminator"],
+	/**
+	 * `@discriminated(#{ envelope: "none" })` on a union that `extends` a base, added with
+	 * `@typespec/http-specs` 0.1.0-alpha.46. Refused as its sibling is, for openapi3's
+	 * microsoft/typespec#7141, and as `duplicate-declaration` too: it declares `Pet`, `PetBase`,
+	 * `Cat` and `Dog` in sibling namespaces, which the library's module cannot tell apart.
+	 */
+	type__union__discriminated__extends: [
+		"typespec-http-zod/duplicate-declaration",
+		"typespec-http-zod/undeclared-discriminator",
+	],
 };
 
-/** The errors compiling a scenario must raise: the library's refusal of it, or none. */
+/** The errors compiling a scenario must raise: the library's refusals of it, or none. */
 export function libraryRefusalsOf(scenario: string): readonly string[] {
-	const code = LIBRARY_REFUSES[scenario];
-	return code === undefined ? [] : [code];
+	return LIBRARY_REFUSES[scenario] ?? [];
 }
 
 /** One scenario the corpus declares: a name safe as a directory, and its entry point. */

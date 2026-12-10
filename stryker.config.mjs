@@ -5,12 +5,10 @@ import { fileURLToPath } from "node:url";
  * the suites `vitest.mutation.config.ts` names, and `test/mutation/check.test.ts` holds the result to
  * `test/mutation/equivalents.json` and `test/mutation/baseline.json`.
  *
- * The vitest runner is patched (`patches/`) twice. Vitest 5 matches a test name pattern against the
- * suite chain joined by `" > "`, and the runner joined it with spaces, so a per-test run selected no
- * test and every covered mutant was reported survived (stryker-js #6210). A test file that failed as
- * a whole, because the mutant stopped it loading, was read as passing (#6150, #6234; the patch
- * mirrors the open PR #6217). Delete the patch when a release fixes both; `check.test.ts` refuses a
- * survivor that ran no test, so a regression shows.
+ * The vitest runner needs 10.1.1 or later. Before it, Vitest 5's `" > "`-joined test names matched
+ * no test, so every covered mutant was reported survived (stryker-js #6210), and a test file that
+ * failed as a whole was read as passing (#6150, #6234). 10.1.1 fixes both, which this package
+ * patched until then; `check.test.ts` refuses a survivor that ran no test, so a regression shows.
  *
  * @type {import("@stryker-mutator/api/core").PartialStrykerOptions}
  */

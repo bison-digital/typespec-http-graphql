@@ -1,6 +1,6 @@
 # `typespec-http-graphql` — design
 
-**Status:** built, as version 0.5.0. The cross-ecosystem research behind it is in
+**Status:** built, as version 0.6.0. The cross-ecosystem research behind it is in
 [`research.md`](research.md); the README states the package as it ships.
 
 ## What it is
@@ -682,7 +682,7 @@ graphql.org points to:
   selection on the interface reads the interface's field. A list of lists states its outer bound
   only: `@listSize` has one size, so an inner list stays infinite;
 - `@listSize(slicingArguments: ["first"], sizedFields: ["edges", "nodes"],
-requireOneSlicingArgument: false)` on every connection field, with `assumedSize`, the largest
+  requireOneSlicingArgument: false)` on every connection field, with `assumedSize`, the largest
   page size the operation accepts (see Connections), only where `first` has no default. The
   specification reads a slicing argument's default as if the query had sent it (§8.2), and allows
   `assumedSize` beside `slicingArguments` only where no slicing argument has one (§9.2.4).
@@ -725,7 +725,7 @@ Unchanged from upstream's conventions, with these rules:
 | a union of models with a discriminator      | output: a union whose `resolveType` reads the discriminator; input: `JSON`                                                                                                                                                                                                                                                                                                                                                                |
 | a `@discriminator` base model               | output: the interface `<Name>Interface`, implemented by the base's own object type `<Name>` and by each subtype; input: `JSON`. See below                                                                                                                                                                                                                                                                                                 |
 | any other union                             | `JSON`, with the warning `projected-as-json`. The Zod schema still validates it.                                                                                                                                                                                                                                                                                                                                                          |
-| string enum, or a union of string literals  | an enum. Values are CONSTANT_CASE, and the wire value is the internal value.                                                                                                                                                                                                                                                                                                                                                              |
+| string enum, or a union of string literals  | an enum. Values are CONSTANT_CASE of the member's name, and the wire value is the internal value: a member's `application/json` `@encodedName`, else its value, else its name, as openapi3 publishes it.                                                                                                                                                                                                                                  |
 | `T \| null`, an optional property           | nullable                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `T[]`                                       | `[T!]` or `[T]`, by the element's own nullability                                                                                                                                                                                                                                                                                                                                                                                         |
 | `Record<T>`                                 | `JSON`                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -941,12 +941,11 @@ graded by the oracles above instead. `test/mutation/check.test.ts` then holds th
   the clock deciding, not a test;
 - the counts are ratcheted in `test/mutation/baseline.json`.
 
-Stryker's vitest runner 10.0.0 is patched (`patches/`) in two places, each as an open upstream fix
-makes it. Test names are joined with `" > "`, as vitest 5 matches them; joined with spaces, no test
-inside a `describe` was selected and every mutant survived (stryker-js #6210). A test file that fails
-as a whole is an error rather than a pass; a mutant that stopped its module loading was reported
-survived (#6150, PR #6217). Delete the patch when a release carries both: the check's refusal of a
-survivor that ran no test shows a regression.
+Stryker's vitest runner must be 10.1.1 or later, which this package patched itself until then.
+Before it, test names were joined with spaces where vitest 5 matches them joined with `" > "`, so no
+test inside a `describe` was selected and every mutant survived (stryker-js #6210); and a test file
+that fails as a whole counted as a pass, so a mutant that stopped its module loading was reported
+survived (#6150). The check's refusal of a survivor that ran no test shows a regression.
 
 Stryker's instrumenter prints each mutant with `@babel/generator`, an AST printer. It is a dev-only
 tool that writes nothing this package ships or emits, so it is not a code-generation library in the

@@ -110,15 +110,13 @@ function edgeViolations(edge: GraphQLObjectType): string[] {
 		const type = getNullableType(node.type);
 		if (isListType(type)) {
 			violations.push(`${edge.name}.node returns a list (§3.1.1)`);
-		} else if (
-			!(
-				isScalarType(type) ||
-				isEnumType(type) ||
-				isObjectType(type) ||
-				isInterfaceType(type) ||
-				isUnionType(type)
-			)
-		) {
+		} else if (!(
+			isScalarType(type) ||
+			isEnumType(type) ||
+			isObjectType(type) ||
+			isInterfaceType(type) ||
+			isUnionType(type)
+		)) {
 			violations.push(
 				`${edge.name}.node is not a scalar, enum, object, interface or union (§3.1.1)`,
 			);

@@ -1,9 +1,10 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { compile, NodeHost, type Operation } from "@typespec/compiler";
 import { getAllHttpServices } from "@typespec/http";
 import { resolveOperationId } from "@typespec/openapi";
 import { applyFieldNamePipeline } from "../names/upstream-naming.js";
+import { projectOptionsOf } from "./compile-fixture.js";
 
 /**
  * **A `graphql.tsp` for a spec that has none: every operation of every service, declared.**
@@ -60,9 +61,16 @@ function referenceOf(operation: Operation): string {
 	return ["global", ...segments.map((segment) => `\`${segment}\``)].join(".");
 }
 
-/** Write `<dir>/graphql.tsp` declaring every operation `main` serves, and say what it declared. */
+/**
+ * Write `<dir>/graphql.tsp` declaring every operation `main` serves, and say what it declared. The
+ * scenario's own `tspconfig.yaml`, where it has one, is copied beside it, so the file is compiled as
+ * the scenario's project (`projectOptionsOf`).
+ */
 export async function declareEveryOperation(main: string, dir: string): Promise<DeclaredSurface> {
-	const program = await compile(NodeHost, main, { noEmit: true });
+	const program = await compile(NodeHost, main, {
+		...(await projectOptionsOf(main)),
+		noEmit: true,
+	});
 	const [services] = getAllHttpServices(program);
 	const taken = new Set<string>();
 	const fields = new Map<string, string>();
@@ -80,6 +88,8 @@ export async function declareEveryOperation(main: string, dir: string): Promise<
 		}
 	}
 	mkdirSync(dir, { recursive: true });
+	const config = join(dirname(main), "tspconfig.yaml");
+	if (existsSync(config)) copyFileSync(config, join(dir, "tspconfig.yaml"));
 	const entry = join(dir, "graphql.tsp");
 	writeFileSync(
 		entry,

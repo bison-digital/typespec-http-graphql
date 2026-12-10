@@ -1192,6 +1192,25 @@ describe("enums", () => {
 		});
 	});
 
+	it("project a member renamed with `@encodedName` for JSON with that name as its wire value", () => {
+		const { projector } = fresh();
+		projector.output(model("Shapes.Stocked"));
+		expect(defOf(projector, "Stock")).toMatchObject({
+			values: [
+				{ name: "IN_STOCK", wire: "inStock" },
+				{ name: "DELAYED", wire: "backorder" },
+				{ name: "RETIRED", wire: "discontinued" },
+				{ name: "SHELVED", wire: "shelved" },
+			],
+		});
+		expect(defOf(projector, "Binding")).toMatchObject({
+			values: [
+				{ name: "HARDCOVER", wire: "hardcover" },
+				{ name: "PAPERBACK", wire: "paperback" },
+			],
+		});
+	});
+
 	it("project a union of string literals as an enum named from its member, and an open one as String", () => {
 		const { projector } = fresh();
 		projector.output(model("Shapes.Widget"));
@@ -2231,6 +2250,15 @@ describe("defaults", () => {
 		const { projector } = fresh();
 		projector.input(model("Shapes.Defaults"), Visibility.Create);
 		expect(fieldOf(projector, "DefaultsInput", property).defaultValue).toEqual(expected);
+	});
+
+	it("states a default naming a renamed member by the member, matched on its encoded name", () => {
+		const { projector } = fresh();
+		projector.input(model("Shapes.Stocked"), Visibility.Create);
+		expect(fieldOf(projector, "StockedInput", "restock").defaultValue).toEqual({
+			kind: "ENUM",
+			value: "RETIRED",
+		});
 	});
 
 	/**

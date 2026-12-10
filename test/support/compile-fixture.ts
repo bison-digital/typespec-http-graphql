@@ -1,7 +1,14 @@
-import { rmSync } from "node:fs";
-import { join, relative } from "node:path";
+import { existsSync, rmSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { compile, type EmitContext, NodeHost, type Program } from "@typespec/compiler";
+import {
+	compile,
+	type CompilerOptions,
+	type EmitContext,
+	NodeHost,
+	type Program,
+	resolveCompilerOptions,
+} from "@typespec/compiler";
 import { emitHttpZod, type EmittedService } from "typespec-http-zod";
 import { openApiVersionsOf } from "./openapi-versions.js";
 
@@ -81,6 +88,32 @@ function versionsOf(dir: string, name: string, given?: readonly string[]): Recor
 }
 
 /**
+ * **The compiler options the `tspconfig.yaml` beside `entry` declares, or none**: a spec is compiled
+ * as the project its author wrote, config included. From `@typespec/http-specs@0.1.0-alpha.46`,
+ * `type/union/discriminated/extends` ships one enabling the compiler's `union-extends` feature, which
+ * the compiler otherwise refuses (`union-extends-disabled`) before any emitter runs; a project using
+ * the feature configures it the same way. `declareEveryOperation` copies a scenario's own beside the
+ * `graphql.tsp` it writes.
+ *
+ * **Only that directory's file, never one found by walking up**, which would read whatever
+ * `tspconfig.yaml` the machine running the suite has above the corpus or this package.
+ */
+export async function projectOptionsOf(entry: string): Promise<CompilerOptions> {
+	const directory = dirname(entry);
+	if (!existsSync(join(directory, "tspconfig.yaml"))) return {};
+	const [options, diagnostics] = await resolveCompilerOptions(NodeHost, {
+		entrypoint: entry,
+		cwd: directory,
+	});
+	if (diagnostics.length > 0) {
+		throw new Error(
+			`${entry}: tspconfig.yaml: ${diagnostics.map((each) => String(each.message)).join("; ")}`,
+		);
+	}
+	return options;
+}
+
+/**
  * **A fixture that does not compile is refused, never graded**, unless the arm names the errors it
  * expects. No emitter's output follows an error, so an artefact graded after one is one no user
  * gets.
@@ -130,7 +163,9 @@ export async function compileFixture(
 		...(options.withDocument === true ? ["@typespec/openapi3"] : []),
 		...(options.withServer === true ? ["typespec-hono"] : []),
 	];
-	const program = await compile(NodeHost, join(dir, `${name}.tsp`), {
+	const entry = join(dir, `${name}.tsp`);
+	const program = await compile(NodeHost, entry, {
+		...(await projectOptionsOf(entry)),
 		outputDir: outDir,
 		emit,
 		options: {
@@ -191,7 +226,9 @@ export async function emittedServicesOf(
 	 * names no `@typespec/openapi3` option, so openapi3's default is read from nothing set.
 	 */
 	const versions = versionsOf(dir, name, openApiVersions);
-	const program = await compile(NodeHost, join(dir, `${name}.tsp`), {
+	const entry = join(dir, `${name}.tsp`);
+	const program = await compile(NodeHost, entry, {
+		...(await projectOptionsOf(entry)),
 		noEmit: true,
 		...(Object.keys(versions).length === 0 ? {} : { options: { "@typespec/openapi3": versions } }),
 	});
